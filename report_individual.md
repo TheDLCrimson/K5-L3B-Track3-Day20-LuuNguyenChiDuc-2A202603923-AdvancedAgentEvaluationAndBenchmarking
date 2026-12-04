@@ -3,6 +3,7 @@
 Frozen at `2026-12-04T16:16:26+07:00` · benchmark `tau2-bench-retail` @ `7c1e4b9a2f05` · harness `dfb500aa405e` (git, dirty=False)
 
 ## 0. Pre-flight
+
 - Benchmark pin verified: **True** (tree `f41886b8be0205b2…`)
 - Harness matches instructor release `3f9d2c61b8a0`: **True**
 - Dependencies match requirements.lock: **True** (Python 3.12.1)
@@ -11,8 +12,9 @@ Frozen at `2026-12-04T16:16:26+07:00` · benchmark `tau2-bench-retail` @ `7c1e4b
 - Fallback to BFCL multi-turn: **False** — Stay on tau2-bench retail: longest simulator failure streak 12.0 min (limit 15.0), spend $0.00 of $15.00 budget.
 
 ## 1. Audit of the 60-trajectory calibration slice (Gate 1)
+
 | audit_label | count | share |
-|---|---|---|
+| --- | --- | --- |
 | Valid | 38 | 0.6333 |
 | Ambiguous-Instruction | 6 | 0.1 |
 | Checker-Bug | 7 | 0.1167 |
@@ -22,7 +24,7 @@ Frozen at `2026-12-04T16:16:26+07:00` · benchmark `tau2-bench-retail` @ `7c1e4b
 Double audit (6 trajectories = 10 %): Cohen's κ = **0.3571**
 
 | trajectory_id | primary_label | peer_label | final_label | rule |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | traj_010 | Valid | Ambiguous-Instruction | Ambiguous-Instruction | ambiguity-wins |
 | traj_024 | Simulator-Drift | Simulator-Drift | Simulator-Drift | agree |
 | traj_029 | Env-Flake | Simulator-Drift | Env-Flake | evidence-wins |
@@ -33,7 +35,7 @@ Double audit (6 trajectories = 10 %): Cohen's κ = **0.3571**
 Exclusion log (task level):
 
 | id | reason | trajectories |
-|---|---|---|
+| --- | --- | --- |
 | retail_000 | Ambiguous-Instruction | traj_008 traj_040 traj_049 |
 | retail_006 | Checker-Bug | traj_027 traj_032 |
 | retail_007 | Ambiguous-Instruction | traj_010 |
@@ -58,32 +60,34 @@ The legacy checker recorded a PASS because an address change does not alter any 
 This is also a checker disagreement, but Simulator-Drift comes first in the precedence because the broken conversation is the root cause.
 
 ## 2. OFAT gap attribution (Gate 2)
+
 | run | harness | simulator | model | trials | passes | pass_1 | delta_passes | delta_pass_1 | attribution |
-|---|---|---|---|---|---|---|---|---|---|
-| Run 0 (Local) | team | local | team | 100 | 43 | 0.43 |  |  |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Run 0 (Local) | team | local | team | 100 | 43 | 0.43 | | | |
 | Run 1 | ref | local | team | 100 | 67 | 0.67 | 24 | 0.24 | Δ_Harness |
 | Run 2 | ref | ref | team | 100 | 74 | 0.74 | 7 | 0.07 | Δ_Simulator |
 | Run 3 (Ref) | ref | ref | ref | 100 | 90 | 0.9 | 16 | 0.16 | Δ_Model |
-| Gap (Run 3 - Run 0) |  |  |  |  |  |  | 47 | 0.47 |  |
-| Reference (GV) |  |  |  | 100 | 90 | 0.9 |  |  |  |
-| Replication residual (Ref - Run 3) |  |  |  |  |  |  | 0 | 0.0 |  |
+| Gap (Run 3 - Run 0) | | | | | | | 47 | 0.47 | |
+| Reference (GV) | | | | 100 | 90 | 0.9 | | | |
+| Replication residual (Ref - Run 3) | | | | | | | 0 | 0.0 | |
 
 ![waterfall](reports/waterfall_gap.png)
 
 On the same 100 (task, trial) pairs, Run 0 (Local) scores pass^1 = 0.43 and Run 3 (Ref) scores pass^1 = 0.90, a total gap of +47.0 pp. Switching one factor at a time gives Δ_Harness = +24.0 pp (51.1% of the gap), Δ_Simulator = +7.0 pp (14.9% of the gap), Δ_Model = +16.0 pp (34.0% of the gap). The largest layer by |Δ| is Harness, so fixing the Harness layer is priority #1. These shares hold for the switching order harness, simulator, model, because OFAT does not separate interactions between factors. The replication residual against the GV reference (pass^1 = 0.90) is +0.0 pp (Reference minus Run 3).
 
 ## 3. Dev baseline (Gate 3)
+
 Metadata: domain/SHA = `tau2-bench-retail`/`7c1e4b9a2f05`, N = 45, k = 4, n = 4, simulator = `usersim-ref-2026-08-20`, config = {'harness': 'team', 'simulator': 'ref', 'model': 'team'}
 
 | metric | value | 95% CI |
-|---|---|---|
+| --- | --- | --- |
 | pass^1 | 0.4722 | Wilson [0.4006, 0.545] |
 | pass^4 | 0.3333 | bootstrap [0.2, 0.4667] |
 
 pass^j curve: j=1: 0.472, j=2: 0.415, j=3: 0.372, j=4: 0.333
 
 | unit economics | value |
-|---|---|
+| --- | --- |
 | attempts (incl. retries) / trials / solved | 190 / 180 / 85 |
 | target-agent cost, all attempts (USD) | 1.3636 |
 | **cost per solved task (USD)** | 0.0160 |
@@ -92,8 +96,9 @@ pass^j curve: j=1: 0.472, j=2: 0.415, j=3: 0.372, j=4: 0.333
 | eval overhead — user simulator (USD) | 1.0714 |
 
 ### 5-bucket failure breakdown
+
 | rank | bucket | count | share | leverage | priority_score |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | Harness / Infra Error | 70 | 0.7368 | 0.9 | 0.6631 |
 | 2 | Tool Schema / Arg Error | 9 | 0.0947 | 0.7 | 0.0663 |
 | 3 | Policy / Reasoning Violation | 7 | 0.0737 | 0.6 | 0.0442 |
@@ -109,8 +114,10 @@ pass^j curve: j=1: 0.472, j=2: 0.415, j=3: 0.372, j=4: 0.333
 In 67 of them a tool result was truncated, no write succeeded, and the run ended in a transfer to a human.
 The team harness cuts tool output at 545 characters.
 In `retail_001` trial 0 an order result ends with `"stat ...[truncated by harness]`: the keys arrive in alphabetical order, so `status` is lost, and the agent says "I couldn't find a delivered order containing the Smart Watch."
-Fix: replace the character cut with a compact projection of each result that always keeps `status`, `items` and `payment_history`, and drop low-value fields such as `email` and `address` from order lookups.
-For the other 3 failures (`infra_error`), retry read-only tools on a timeout with a bounded backoff, and never retry a write automatically.
+Fix: replace the character cut with a compact projection of each result that always keeps `status`, `items` and `payment_history` for orders and `orders` and `payment_methods` for users, and drops low-value fields such as `address` and `email`.
+The other 3 failures (`infra_error`) are tool timeouts.
+Two are on read-only tools (`get_user_details`, `get_order_details`), which will be retried with a bounded backoff.
+The third is on `cancel_pending_order` (`retail_030`), a write that must never be retried blindly, so the harness will re-read the order status first and repeat the call only if the order is still pending.
 Metrics expected to move: this bucket's count down, pass^1 up from 0.4722 and pass^4 up from 0.3333.
 If all 67 truncation failures turned into passes, pass^1 would reach 152 / 180 = 0.844, which is a ceiling and not a forecast.
 Guardrails: cost per solved task (0.0160 USD) and latency per solved task (25.89 s), since longer results add input tokens.
@@ -127,6 +134,7 @@ Each fix ships as its own commit and is run on the same 45 clean tasks, with n =
 Results are compared with this baseline task by task, and pass^4 is reported with its interval (baseline 95% CI 0.200 to 0.467).
 
 ## 4. Frozen manifest (Gate 4)
+
 - target model `acme-agent-8b-2026-10-01`, simulator `usersim-ref-2026-08-20`
 - system prompt sha256 `d86a2784c728a8b6…`
 - protocol k=4, n=4, hard budget cap N21–N23 = **$27.40**
