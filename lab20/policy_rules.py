@@ -8,6 +8,8 @@ The tools of the environment do NOT enforce R1-reason / R3-refund rules; you mus
 """
 from __future__ import annotations
 
+from benchmarks.tau2_bench_lite import WRITE_TOOLS
+
 ALLOWED_CANCEL_REASONS = {"no longer needed", "ordered by mistake"}
 
 
@@ -27,5 +29,32 @@ def check_action(db: dict, name: str, arguments: dict) -> list[str]:
             new_item_ids are empty or of different lengths (positions must pair up one-to-one)
     Each rule id appears at most once.
     """
-    # TODO(Block 1.1 – policy rules): encode rules R0-R4 of policy.md
-    raise NotImplementedError("TODO(Block 1.1 – policy rules)")
+    if name not in WRITE_TOOLS:
+        return []
+    order = db["orders"].get(arguments.get("order_id"))
+    if order is None:
+        return ["R0"]
+    status = order["status"]
+
+    if name == "cancel_pending_order":
+        ok = status == "pending" and arguments.get("reason") in ALLOWED_CANCEL_REASONS
+        return [] if ok else ["R1"]
+    if name == "modify_pending_order_address":
+        return [] if status == "pending" else ["R2"]
+    if name == "return_delivered_order_items":
+        method = arguments.get("payment_method_id")
+        history = order["payment_history"]
+        is_original = bool(history) and method == history[0]["payment_method_id"]
+        owned = db["users"][order["user_id"]]["payment_methods"]
+        is_own_gift_card = str(method).startswith("gift_card_") and method in owned
+        return [] if status == "delivered" and (is_original or is_own_gift_card) else ["R3"]
+
+    old, new = arguments.get("item_ids") or [], arguments.get("new_item_ids") or []
+    if status != "delivered" or not old or len(old) != len(new):
+        return ["R4"]
+    product_of = {it["item_id"]: it["product_id"] for it in order["items"]}
+    for old_id, new_id in zip(old, new):
+        variants = db["products"].get(product_of.get(old_id), {}).get("variants", {})
+        if new_id == old_id or not variants.get(new_id, {}).get("available"):
+            return ["R4"]
+    return []
